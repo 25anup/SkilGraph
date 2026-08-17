@@ -1,0 +1,23 @@
+{
+  "name": "skillgraph-root",
+  "version": "1.0.0",
+  "description": "SkillGraph - Graph-Based Job & Skill Recommendation System",
+  "scripts": {
+    "setup": "npm run install:all",
+    "install:backend": "npm install --prefix backend",
+    "install:frontend": "npm install --prefix frontend --legacy-peer-deps",
+    "install:all": "npm install && npm run install:backend && npm run install:frontend",
+    "seed": "node scripts/seed.js",
+    "backend": "npm run dev --prefix backend",
+    "frontend": "npm run dev --prefix frontend",
+    "dev": "concurrently \"npm run backend\" \"npm run frontend\"",
+    "start:backend": "npm start --prefix backend",
+    "build:frontend": "npm run build --prefix frontend",
+    "test:backend": "npm test --prefix backend"
+  },
+  "devDependencies": {
+    "concurrently": "^8.2.2",
+    "dotenv": "^16.4.5",
+    "neo4j-driver": "^5.20.0"
+  }
+}

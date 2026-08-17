@@ -1,0 +1,46 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700&display=swap');
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+@layer base {
+  body {
+    @apply bg-dark-950 text-dark-100 font-sans antialiased;
+    background-image: 
+      radial-gradient(at 0% 0%, rgba(14, 140, 230, 0.05) 0px, transparent 50%),
+      radial-gradient(at 100% 100%, rgba(14, 140, 230, 0.02) 0px, transparent 50%);
+    background-attachment: fixed;
+  }
+}
+
+/* Glassmorphism custom styling utilities */
+.glass-panel {
+  @apply bg-dark-900/60 backdrop-blur-md border border-dark-800/80 rounded-2xl shadow-xl shadow-black/10;
+}
+
+.glass-card {
+  @apply bg-dark-900/40 backdrop-blur-sm border border-dark-800/40 rounded-xl transition-all duration-300;
+}
+
+.glass-card:hover {
+  @apply border-brand-500/30 bg-dark-900/60 shadow-lg shadow-brand-500/5;
+}
+
+.text-gradient {
+  @apply bg-clip-text text-transparent bg-gradient-to-r from-brand-400 to-brand-600 font-semibold;
+}
+
+/* Subtle pulse glow */
+@keyframes soft-glow {
+  0%, 100% {
+    opacity: 0.4;
+  }
+  50% {
+    opacity: 0.8;
+  }
+}
+
+.animate-glow {
+  animation: soft-glow 3s ease-in-out infinite;
+}
