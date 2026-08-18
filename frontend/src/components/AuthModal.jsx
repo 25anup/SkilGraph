@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { api, setAuthToken, setStoredUser } from '../services/api';
-import { X, User, Building2, Lock, Mail, ArrowRight, Sparkles, CheckCircle2, AlertCircle } from 'lucide-react';
+import { X, User, Building2, Lock, Mail, ArrowRight, AlertCircle } from 'lucide-react';
 
 export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialRole = 'candidate' }) {
   const [role, setRole] = useState(initialRole); // 'candidate' | 'hr'
@@ -64,46 +64,6 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialRole 
       onClose();
     } catch (err) {
       setError(err.message || 'Authentication failed. Please check your credentials.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleQuickDemoCandidate = async () => {
-    setRole('candidate');
-    setMode('login');
-    setEmail('anup@example.com');
-    setPassword('password123');
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await api.loginCandidate({ email: 'anup@example.com', password: 'password123' });
-      setAuthToken(res.token);
-      setStoredUser(res.user);
-      onAuthSuccess(res.user);
-      onClose();
-    } catch (err) {
-      setError(err.message || 'Failed to login with demo candidate account.');
-    } finally {
-      setLoading(false);
-    }
-  };
-
-  const handleQuickDemoHr = async () => {
-    setRole('hr');
-    setMode('login');
-    setEmail('hr@technova.io');
-    setPassword('password123');
-    setLoading(true);
-    setError(null);
-    try {
-      const res = await api.loginHr({ email: 'hr@technova.io', password: 'password123' });
-      setAuthToken(res.token);
-      setStoredUser(res.user);
-      onAuthSuccess(res.user);
-      onClose();
-    } catch (err) {
-      setError(err.message || 'Failed to login with demo HR account.');
     } finally {
       setLoading(false);
     }
@@ -300,33 +260,6 @@ export default function AuthModal({ isOpen, onClose, onAuthSuccess, initialRole 
               </button>
             </p>
           )}
-        </div>
-
-        {/* Quick Demo Logins Footer */}
-        <div className="pt-4 border-t border-dark-800/50 space-y-2">
-          <div className="flex items-center justify-center space-x-1 text-[11px] text-dark-500 font-semibold uppercase tracking-wider">
-            <Sparkles className="w-3 h-3 text-amber-400" />
-            <span>Instant Demo Access</span>
-          </div>
-
-          <div className="grid grid-cols-2 gap-2">
-            <button
-              type="button"
-              onClick={handleQuickDemoCandidate}
-              className="px-2.5 py-2 bg-dark-950/60 hover:bg-brand-500/10 border border-dark-800 hover:border-brand-500/30 rounded-xl text-[11px] font-semibold text-dark-300 hover:text-brand-300 transition-colors text-center truncate"
-              title="Login as Anup Tiwari (Demo Candidate)"
-            >
-              Demo Candidate (Anup)
-            </button>
-            <button
-              type="button"
-              onClick={handleQuickDemoHr}
-              className="px-2.5 py-2 bg-dark-950/60 hover:bg-indigo-500/10 border border-dark-800 hover:border-indigo-500/30 rounded-xl text-[11px] font-semibold text-dark-300 hover:text-indigo-300 transition-colors text-center truncate"
-              title="Login as TechNova Recruiter (Demo HR)"
-            >
-              Demo HR (TechNova)
-            </button>
-          </div>
         </div>
 
       </div>
