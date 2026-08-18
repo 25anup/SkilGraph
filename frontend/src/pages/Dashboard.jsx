@@ -1,6 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { api } from '../services/api';
-import { Users, Briefcase, Award, Building2, UserSquare, Star, ArrowRight } from 'lucide-react';
+import { Users, Briefcase, Award, Building2, Star, ArrowRight } from 'lucide-react';
 import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 

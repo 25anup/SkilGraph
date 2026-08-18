@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { 
   User, Mail, Phone, MapPin, Briefcase, Award, Globe, 
-  Linkedin, Github, Plus, Trash2, CheckCircle2, AlertCircle, Save, Sparkles, Sliders
+  Plus, Trash2, CheckCircle2, AlertCircle, Save, Sparkles, Sliders
 } from 'lucide-react';
 import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
