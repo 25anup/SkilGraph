@@ -1,9 +1,9 @@
 import React, { useState, useEffect } from 'react';
-import { api } from '../services/api';
+import { api, getStoredUser } from '../services/api';
 import { 
   Building2, MapPin, Briefcase, Award, CheckCircle2, 
   HelpCircle, ChevronRight, User, GitCommit, ArrowLeft,
-  Compass, Zap
+  Compass, Zap, Sparkles
 } from 'lucide-react';
 import SkillBadge from '../components/SkillBadge';
 import MatchScore from '../components/MatchScore';
@@ -16,16 +16,19 @@ export default function JobDetails({
   setActivePage, 
   setSelectedCandidateId 
 }) {
+  const currentUser = getStoredUser();
   const [job, setJob] = useState(null);
   const [company, setCompany] = useState(null);
   const [analysis, setAnalysis] = useState(null);
   
-  // If no candidate context exists, let user select one
+  // If no candidate context exists, let user select one or default to logged in candidate
   const [candidatesList, setCandidatesList] = useState([]);
-  const [selectedContextId, setSelectedContextId] = useState(candidateId || '');
+  const [selectedContextId, setSelectedContextId] = useState(candidateId || currentUser?.candidateId || '');
 
   const [loading, setLoading] = useState(true);
   const [error, setError] = useState(null);
+  const [applied, setApplied] = useState(false);
+  const [applyMsg, setApplyMsg] = useState(null);
 
   const fetchJobDetails = async () => {
     if (!jobId) return;
@@ -43,9 +46,18 @@ export default function JobDetails({
         setCompany(companyData);
       }
 
+      // Check if current user already applied
+      if (currentUser?.role === 'candidate') {
+        const myApps = await api.getMyApplications().catch(() => []);
+        if (myApps.some(a => a.jobId === jobId)) {
+          setApplied(true);
+        }
+      }
+
       // If we have a candidate context, compute skill gap
-      if (selectedContextId) {
-        const gapData = await api.getSkillGap(selectedContextId, jobId);
+      const effectiveCandidateId = selectedContextId || candidateId || currentUser?.candidateId;
+      if (effectiveCandidateId) {
+        const gapData = await api.getSkillGap(effectiveCandidateId, jobId);
         setAnalysis(gapData);
       } else {
         // Fetch candidates for select dropdown context
@@ -67,12 +79,28 @@ export default function JobDetails({
   const handleContextChange = (e) => {
     const cid = e.target.value;
     setSelectedContextId(cid);
-    setSelectedCandidateId(cid); // keep context global
+    setSelectedCandidateId(cid);
+  };
+
+  const handleApply = async () => {
+    try {
+      await api.applyToJob(jobId);
+      setApplied(true);
+      setApplyMsg('Application submitted successfully!');
+      setTimeout(() => setApplyMsg(null), 4000);
+    } catch (err) {
+      setApplyMsg(err.message || 'Failed to apply.');
+      setTimeout(() => setApplyMsg(null), 4000);
+    }
   };
 
   const handleBackClick = () => {
     if (candidateId) {
       setActivePage('candidate-details');
+    } else if (currentUser?.role === 'candidate') {
+      setActivePage('recommended-jobs');
+    } else if (currentUser?.role === 'hr') {
+      setActivePage('hr-dashboard');
     } else {
       setActivePage('jobs');
     }
@@ -82,15 +110,38 @@ export default function JobDetails({
   if (error || !job) return <ErrorState message={error || 'Job not found'} onRetry={fetchJobDetails} />;
 
   return (
-    <div className="space-y-8 animate-fade-in">
+    <div className="space-y-8 animate-fade-in max-w-6xl mx-auto">
       {/* Back navigation */}
-      <button 
-        onClick={handleBackClick}
-        className="flex items-center space-x-1 text-sm font-semibold text-dark-400 hover:text-white transition-colors"
-      >
-        <ArrowLeft className="w-4 h-4" />
-        <span>{candidateId ? 'Back to Candidate Profile' : 'Back to Jobs Board'}</span>
-      </button>
+      <div className="flex items-center justify-between">
+        <button 
+          onClick={handleBackClick}
+          className="flex items-center space-x-1 text-sm font-semibold text-dark-400 hover:text-white transition-colors"
+        >
+          <ArrowLeft className="w-4 h-4" />
+          <span>{candidateId ? 'Back to Candidate Profile' : (currentUser?.role === 'candidate' ? 'Back to Recommended Jobs' : 'Back to Jobs Board')}</span>
+        </button>
+
+        {currentUser?.role === 'candidate' && (
+          <button
+            onClick={handleApply}
+            disabled={applied}
+            className={`px-5 py-2 rounded-xl text-xs font-bold transition-all shadow-md ${
+              applied
+                ? 'bg-emerald-500/20 text-emerald-400 border border-emerald-500/30 cursor-default'
+                : 'bg-brand-500 hover:bg-brand-600 text-white shadow-brand-500/25 active:scale-95'
+            }`}
+          >
+            {applied ? '✓ Applied' : 'Apply for this Job'}
+          </button>
+        )}
+      </div>
+
+      {applyMsg && (
+        <div className="flex items-center space-x-2 p-3.5 bg-emerald-500/10 border border-emerald-500/30 rounded-xl text-xs text-emerald-300">
+          <CheckCircle2 className="w-4 h-4 flex-shrink-0 text-emerald-400" />
+          <span>{applyMsg}</span>
+        </div>
+      )}
 
       {/* Grid: Left Column Details & Company, Right Column Skill Gap */}
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-8">
@@ -135,14 +186,27 @@ export default function JobDetails({
             <div className="space-y-3 pt-6 border-t border-dark-800/40">
               <h3 className="text-sm font-bold text-white uppercase tracking-wider">Required Skills Profile</h3>
               <div className="flex flex-wrap gap-2 pt-1">
-                {job.requiredSkills.map((skill, idx) => (
+                {(job.requiredSkills || []).map((skill, idx) => (
                   <SkillBadge key={idx} name={skill} status="default" />
                 ))}
               </div>
             </div>
+
+            {job.preferredSkills && job.preferredSkills.length > 0 && (
+              <div className="space-y-3 pt-6 border-t border-dark-800/40">
+                <h3 className="text-sm font-bold text-white uppercase tracking-wider">Preferred / Bonus Skills</h3>
+                <div className="flex flex-wrap gap-2 pt-1">
+                  {job.preferredSkills.map((skill, idx) => (
+                    <span key={idx} className="px-2.5 py-1 rounded-lg bg-brand-500/10 text-brand-300 border border-brand-500/20 text-xs font-semibold">
+                      + {skill}
+                    </span>
+                  ))}
+                </div>
+              </div>
+            )}
           </div>
 
-          {/* Company Profile (Fictional Card) */}
+          {/* Company Profile Card */}
           {company && (
             <div className="glass-panel p-6 space-y-4">
               <div className="flex items-center space-x-2.5 border-b border-dark-800/40 pb-3">
@@ -159,22 +223,6 @@ export default function JobDetails({
                   <span>{company.location}</span>
                 </div>
               </div>
-
-              {company.technologies && company.technologies.length > 0 && (
-                <div className="pt-3 border-t border-dark-800/20">
-                  <span className="text-[10px] uppercase font-bold text-dark-500 block mb-2">Internal Tech Stack</span>
-                  <div className="flex flex-wrap gap-1.5">
-                    {company.technologies.map((tech, idx) => (
-                      <span 
-                        key={idx} 
-                        className="text-[11px] font-semibold text-brand-300 bg-brand-500/5 border border-brand-500/10 px-2 py-0.5 rounded"
-                      >
-                        {tech}
-                      </span>
-                    ))}
-                  </div>
-                </div>
-              )}
             </div>
           )}
 
@@ -183,17 +231,17 @@ export default function JobDetails({
         {/* Right Column (Skill Gap Analysis Module) */}
         <div className="lg:col-span-1 space-y-6">
           
-          {/* Candidate Context Dropdown/Info Header */}
+          {/* Candidate Context */}
           <div className="glass-panel p-6 space-y-6">
             <div className="flex items-center space-x-2 text-brand-400">
               <User className="w-5 h-5" />
               <h3 className="text-base font-bold text-white">Career Alignment Fit</h3>
             </div>
 
-            {!selectedContextId ? (
+            {!selectedContextId && !currentUser?.candidateId ? (
               <div className="space-y-4 pt-1">
                 <p className="text-xs text-dark-400">
-                  Select a candidate to calculate skill gap analytics and query relationship pathways.
+                  Select a candidate to calculate real-time graph alignment analytics.
                 </p>
                 <select
                   value={selectedContextId}
@@ -217,16 +265,18 @@ export default function JobDetails({
                       <h4 className="text-sm font-bold text-white">{analysis.candidateName}</h4>
                       <p className="text-[10px] text-dark-400 font-bold uppercase tracking-wider mt-0.5">Active Profile Context</p>
                     </div>
-                    <button
-                      onClick={() => {
-                        setSelectedContextId('');
-                        setSelectedCandidateId(null);
-                        setAnalysis(null);
-                      }}
-                      className="text-[10px] text-dark-500 hover:text-brand-400 font-semibold underline"
-                    >
-                      Clear context
-                    </button>
+                    {!currentUser && (
+                      <button
+                        onClick={() => {
+                          setSelectedContextId('');
+                          setSelectedCandidateId(null);
+                          setAnalysis(null);
+                        }}
+                        className="text-[10px] text-dark-500 hover:text-brand-400 font-semibold underline"
+                      >
+                        Clear context
+                      </button>
+                    )}
                   </div>
 
                   {/* Match Score */}
@@ -237,8 +287,7 @@ export default function JobDetails({
                     <span className="text-[10px] font-extrabold uppercase tracking-wider text-dark-500 block">Skills Matrix Breakdown</span>
                     
                     <div className="space-y-2 max-h-56 overflow-y-auto pr-1">
-                      {/* Matching */}
-                      {analysis.matchingSkills.map((s, idx) => (
+                      {(analysis.matchingSkills || analysis.matchedRequiredSkills || []).map((s, idx) => (
                         <div key={`match-${idx}`} className="flex items-center space-x-2 text-xs">
                           <span className="text-emerald-400 font-bold bg-emerald-500/10 p-0.5 rounded border border-emerald-500/20">✓</span>
                           <span className="text-dark-200 font-medium">{s}</span>
@@ -246,10 +295,8 @@ export default function JobDetails({
                         </div>
                       ))}
 
-                      {/* Missing */}
-                      {analysis.missingSkills.map((s, idx) => {
-                        // Check if there is a bridge skill for this missing skill
-                        const hasBridge = analysis.bridges.some(b => b.missingSkill === s);
+                      {(analysis.missingSkills || analysis.missingRequiredSkills || []).map((s, idx) => {
+                        const hasBridge = (analysis.bridges || []).some(b => b.missingSkill === s);
                         return (
                           <div key={`miss-${idx}`} className="flex items-center space-x-2 text-xs">
                             <span className={`font-bold p-0.5 px-1.5 rounded border ${hasBridge ? 'bg-amber-500/10 text-amber-400 border-amber-500/20' : 'bg-rose-500/10 text-rose-400 border-rose-500/20'}`}>
@@ -267,13 +314,13 @@ export default function JobDetails({
 
                   {/* Explanation Block */}
                   <div className="bg-dark-900/50 border border-dark-850 p-4 rounded-xl text-xs space-y-1.5 text-dark-300">
-                    <span className="font-bold text-white block">Career Alignment Logic:</span>
+                    <span className="font-bold text-white block">CognoDB Graph Logic:</span>
                     <p>
-                      Candidate possesses <strong className="text-emerald-400">{analysis.matchingSkills.length}</strong> of the <strong className="text-white">{job.requiredSkills.length}</strong> required skills directly.
+                      Candidate matches <strong className="text-emerald-400">{(analysis.matchingSkills || analysis.matchedRequiredSkills || []).length}</strong> of the <strong className="text-white">{(job.requiredSkills || []).length}</strong> required skills directly.
                     </p>
-                    {analysis.bridges.length > 0 && (
+                    {analysis.bridges && analysis.bridges.length > 0 && (
                       <p className="text-brand-300">
-                        💡 Graph traversal shows related skills can bridge the gap for: {analysis.bridges.map(b => b.missingSkill).join(', ')}.
+                        💡 Graph traversal shows related skills can bridge: {analysis.bridges.map(b => b.missingSkill).join(', ')}.
                       </p>
                     )}
                   </div>
@@ -282,18 +329,14 @@ export default function JobDetails({
             )}
           </div>
 
-          {/* Graph Pathway visual Explorer (Multi-Hop Traversal UI) */}
-          {selectedContextId && analysis && analysis.bridges.length > 0 && (
+          {/* Graph Pathway Visual Explorer */}
+          {analysis && analysis.bridges && analysis.bridges.length > 0 && (
             <div className="glass-panel p-6 space-y-4">
               <div className="flex items-center space-x-2 text-brand-400">
                 <Compass className="w-5 h-5" />
                 <h3 className="text-base font-bold text-white">Relationship Pathway Explorer</h3>
               </div>
-              <p className="text-xs text-dark-400 leading-relaxed">
-                Graph database discovery displaying multi-hop skills overlap:
-              </p>
 
-              {/* Pathway Flow Diagram */}
               <div className="space-y-4 pt-2">
                 {analysis.bridges.map((b, idx) => (
                   <div key={idx} className="p-3 bg-dark-900/40 border border-dark-850 rounded-xl space-y-3">
@@ -303,7 +346,6 @@ export default function JobDetails({
                     </div>
 
                     <div className="flex flex-col space-y-1 text-xs pl-2 border-l border-brand-500/25">
-                      {/* Hop 1 */}
                       <div className="flex items-center space-x-2 text-white font-semibold">
                         <span className="p-1 bg-brand-500/20 rounded border border-brand-500/30 text-[10px] font-bold">{analysis.candidateName}</span>
                         <ChevronRight className="w-3.5 h-3.5 text-dark-500" />
@@ -312,7 +354,6 @@ export default function JobDetails({
                         <span className="text-emerald-400">{b.bridgeSkill}</span>
                       </div>
 
-                      {/* Hop 2 */}
                       <div className="flex items-center space-x-2 pl-4 text-dark-400 mt-1">
                         <span className="text-emerald-400 font-semibold">{b.bridgeSkill}</span>
                         <ChevronRight className="w-3.5 h-3.5 text-dark-500" />
@@ -321,7 +362,6 @@ export default function JobDetails({
                         <span className="text-rose-400 font-bold">{b.missingSkill}</span>
                       </div>
 
-                      {/* Hop 3 */}
                       <div className="flex items-center space-x-2 pl-8 text-dark-400 mt-1">
                         <span className="text-rose-400 font-semibold">{b.missingSkill}</span>
                         <ChevronRight className="w-3.5 h-3.5 text-dark-500" />

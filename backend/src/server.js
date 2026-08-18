@@ -6,17 +6,20 @@ const { checkConnection, closeDriver } = require('./db/neo4j');
 const errorHandler = require('./middleware/errorHandler');
 
 // Route Imports
+const authRoutes = require('./routes/authRoutes');
 const candidateRoutes = require('./routes/candidateRoutes');
 const jobRoutes = require('./routes/jobRoutes');
 const skillRoutes = require('./routes/skillRoutes');
 const companyRoutes = require('./routes/companyRoutes');
+const hrRoutes = require('./routes/hrRoutes');
 
 const app = express();
 
 // Standard middleware
 app.use(cors());
 app.use(express.json());
-app.use(morgan(config.NODE_ENV === 'development' ? 'dev' : 'combined'));
+// HTTP request logger disabled:
+// app.use(morgan(config.NODE_ENV === 'development' ? 'dev' : 'combined'));
 
 // Health check endpoint verifying CognoDB status
 app.get('/api/health', async (req, res) => {
@@ -44,10 +47,12 @@ app.get('/api/health', async (req, res) => {
 });
 
 // Resource Routing API endpoints
+app.use('/api/auth', authRoutes);
 app.use('/api/candidates', candidateRoutes);
 app.use('/api/jobs', jobRoutes);
 app.use('/api/skills', skillRoutes);
 app.use('/api/companies', companyRoutes);
+app.use('/api/hr', hrRoutes);
 
 // General Fallback for 404
 app.use((req, res, next) => {

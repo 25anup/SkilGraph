@@ -1,67 +1,56 @@
-const { getSession } = require('../db/neo4j');
-const fs = require('fs');
-const path = require('path');
-
-// Load stored Cypher queries
-const recommendationsQueryPath = path.join(__dirname, '../../../cypher/recommendations.cypher');
-const skillGapQueryPath = path.join(__dirname, '../../../cypher/skill-gap.cypher');
-
-const recommendationsQuery = fs.readFileSync(recommendationsQueryPath, 'utf8');
-const skillGapQuery = fs.readFileSync(skillGapQueryPath, 'utf8');
+const matchingService = require('./matchingService');
 
 async function getJobRecommendations(candidateId) {
-  const session = getSession('READ');
-  try {
-    const result = await session.run(recommendationsQuery, { candidateId });
-    return result.records.map(record => {
-      // Map Neo4j integers and lists
-      const rawBridges = record.get('bridges') || [];
-      const bridges = rawBridges.map(b => ({
-        missingSkill: b.missingSkill,
-        bridgeSkill: b.bridgeSkill
-      }));
-
-      return {
-        jobId: record.get('jobId'),
-        title: record.get('title'),
-        company: record.get('company'),
-        matchPercentage: Math.round(record.get('matchPercentage').toNumber()),
-        matchingSkills: record.get('matchingSkills'),
-        missingSkills: record.get('missingSkills'),
-        bridges: bridges
-      };
-    });
-  } finally {
-    await session.close();
-  }
+  const recommendations = await matchingService.getRecommendedJobsForCandidate(candidateId);
+  return recommendations.map(rec => ({
+    jobId: rec.jobId,
+    title: rec.title,
+    company: rec.company,
+    matchPercentage: rec.matchPercentage,
+    matchingSkills: rec.matchedRequiredSkills,
+    missingSkills: rec.missingRequiredSkills,
+    matchedRequiredSkills: rec.matchedRequiredSkills,
+    missingRequiredSkills: rec.missingRequiredSkills,
+    matchedPreferredSkills: rec.matchedPreferredSkills,
+    missingPreferredSkills: rec.missingPreferredSkills,
+    bridges: rec.bridges,
+    experienceMatch: rec.experienceMatch,
+    roleMatch: rec.roleMatch,
+    locationMatch: rec.locationMatch,
+    recommendation: rec.recommendation,
+    scoringBreakdown: rec.scoringBreakdown,
+    description: rec.description,
+    location: rec.location,
+    workMode: rec.workMode,
+    employmentType: rec.employmentType
+  }));
 }
 
 async function getSkillGapAnalysis(candidateId, jobId) {
-  const session = getSession('READ');
-  try {
-    const result = await session.run(skillGapQuery, { candidateId, jobId });
-    if (result.records.length === 0) return null;
-    
-    const record = result.records[0];
-    
-    const rawBridges = record.get('bridges') || [];
-    const bridges = rawBridges.map(b => ({
-      missingSkill: b.missingSkill,
-      bridgeSkill: b.bridgeSkill
-    }));
+  const analysis = await matchingService.calculateCandidateJobMatch(candidateId, jobId);
+  if (!analysis) return null;
 
-    return {
-      candidateName: record.get('candidateName'),
-      jobTitle: record.get('jobTitle'),
-      companyName: record.get('companyName'),
-      matchPercentage: Math.round(record.get('matchPercentage').toNumber()),
-      matchingSkills: record.get('matchingSkills'),
-      missingSkills: record.get('missingSkills'),
-      bridges: bridges
-    };
-  } finally {
-    await session.close();
-  }
+  return {
+    candidateId: analysis.candidateId,
+    candidateName: analysis.candidateName,
+    candidateTitle: analysis.candidateTitle,
+    jobId: analysis.jobId,
+    jobTitle: analysis.jobTitle,
+    companyName: analysis.companyName,
+    matchPercentage: analysis.matchPercentage,
+    matchingSkills: analysis.matchedRequiredSkills,
+    missingSkills: analysis.missingRequiredSkills,
+    matchedRequiredSkills: analysis.matchedRequiredSkills,
+    missingRequiredSkills: analysis.missingRequiredSkills,
+    matchedPreferredSkills: analysis.matchedPreferredSkills,
+    missingPreferredSkills: analysis.missingPreferredSkills,
+    bridges: analysis.bridges,
+    experienceMatch: analysis.experienceMatch,
+    roleMatch: analysis.roleMatch,
+    locationMatch: analysis.locationMatch,
+    recommendation: analysis.recommendation,
+    scoringBreakdown: analysis.scoringBreakdown
+  };
 }
 
 module.exports = {

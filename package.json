@@ -8,6 +8,7 @@
     "install:frontend": "npm install --prefix frontend --legacy-peer-deps",
     "install:all": "npm install && npm run install:backend && npm run install:frontend",
     "seed": "node scripts/seed.js",
+    "clear-db": "node scripts/clear-db.js",
     "backend": "npm run dev --prefix backend",
     "frontend": "npm run dev --prefix frontend",
     "dev": "concurrently \"npm run backend\" \"npm run frontend\"",
