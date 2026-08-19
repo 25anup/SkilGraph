@@ -2,8 +2,9 @@ import React, { useState, useEffect } from 'react';
 import { api } from '../services/api';
 import { 
   MapPin, Briefcase, Mail, Award, Users, AlertCircle, ArrowLeft, 
-  ArrowRight, Globe, Sparkles, CheckCircle2 
+  ArrowRight, Globe, Sparkles, CheckCircle2
 } from 'lucide-react';
+import { Linkedin, Github } from '../components/Icons';
 import SkillBadge from '../components/SkillBadge';
 import MatchScore from '../components/MatchScore';
 import LoadingState from '../components/LoadingState';

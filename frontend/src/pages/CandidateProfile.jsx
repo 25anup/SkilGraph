@@ -4,6 +4,7 @@ import {
   User, Mail, Phone, MapPin, Briefcase, Award, Globe, 
   Plus, Trash2, CheckCircle2, AlertCircle, Save, Sparkles, Sliders
 } from 'lucide-react';
+import { Linkedin, Github } from '../components/Icons';
 import LoadingState from '../components/LoadingState';
 import ErrorState from '../components/ErrorState';
 
