@@ -12,8 +12,9 @@
 ## 📌 Quick Links
 - 🌐 **Live Hosted Demo**: [https://skil-graph.vercel.app](https://skil-graph.vercel.app)
 - 📂 **GitHub Repository**: [https://github.com/25anup/SkilGraph](https://github.com/25anup/SkilGraph)
- Demo Credentials [Candidate:shivam@gmail.com (password:@Anup240)]
-                  [HR: uv@gmail.com (password: @Anup240)]
+-  Demo Credentials [Candidate:shivam@gmail.com (password:@Anup240)]
+                    [HR: uv@gmail.com (password: @Anup240)]
+         
 
 ---
 
